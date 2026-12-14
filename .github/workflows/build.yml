@@ -17,8 +17,8 @@ jobs:
       - name: Bundle offline model
         run: |
           mkdir -p app/src/main/assets
-          curl --fail --location --retry 3 https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx -o app/src/main/assets/u2netp.onnx
-          echo '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8  app/src/main/assets/u2netp.onnx' | sha256sum -c -
+          curl --fail --location --retry 3 https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx -o app/src/main/assets/u2net.onnx
+          echo '60024c5c889badc19c04ad937298a77b  app/src/main/assets/u2net.onnx' | md5sum -c -
           curl --fail --location https://www.apache.org/licenses/LICENSE-2.0.txt -o app/src/main/assets/U2NET-LICENSE.txt
           echo 'U-2-Net by Xuebin Qin et al. https://github.com/xuebinqin/U-2-Net' > app/src/main/assets/U2NET-NOTICE.txt
       - run: gradle :app:assembleDebug
