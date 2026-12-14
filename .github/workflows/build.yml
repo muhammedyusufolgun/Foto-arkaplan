@@ -22,6 +22,19 @@ jobs:
           curl --fail --location https://www.apache.org/licenses/LICENSE-2.0.txt -o app/src/main/assets/U2NET-LICENSE.txt
           echo 'U-2-Net by Xuebin Qin et al. https://github.com/xuebinqin/U-2-Net' > app/src/main/assets/U2NET-NOTICE.txt
       - run: gradle :app:assembleDebug
+      - name: Verify APK permissions
+        run: |
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          "$AAPT" dump permissions app/build/outputs/apk/debug/app-debug.apk | tee permissions.txt
+          if grep -E 'android.permission.(INTERNET|ACCESS_NETWORK_STATE|READ_CONTACTS|ACCESS_FINE_LOCATION|RECORD_AUDIO)' permissions.txt; then exit 1; fi
+      - name: Dependency inventory
+        run: gradle :app:dependencies --configuration debugRuntimeClasspath > dependencies.txt
+      - name: Dependency vulnerability scan
+        uses: anchore/scan-action@v6
+        with:
+          path: app/build/outputs/apk/debug
+          fail-build: false
+          severity-cutoff: high
       - run: cp app/build/outputs/apk/debug/app-debug.apk Foto-Arka-Plan.apk
       - uses: actions/upload-artifact@v4
         with:
