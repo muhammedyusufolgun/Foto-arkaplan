@@ -26,7 +26,13 @@ public class MainActivity extends Activity {
  // Keep uncertain pixels only when connected to a confident foreground.
  boolean[] keep=new boolean[n*n];int[] queue=new int[n*n];int tail=0;for(int i=0;i<prob.length;i++)if(prob[i]>=.78f){keep[i]=true;queue[tail++]=i;}if(tail==0)throw new IOException("Nesne algılanamadı");
  for(int head=0;head<tail;head++){int i=queue[head],x=i%n,y=i/n;int[] nb={x>0?i-1:-1,x<n-1?i+1:-1,y>0?i-n:-1,y<n-1?i+n:-1};for(int j:nb)if(j>=0&&!keep[j]&&prob[j]>=.38f){keep[j]=true;queue[tail++]=j;}}
- for(int i=0;i<px.length;i++){float t=keep[i]?Math.max(0f,Math.min(1f,(prob[i]-.38f)/.34f)):0f;px[i]=(Math.round(255*t*t*(3-2*t))<<24)|0xffffff;}
+ // Remove small disconnected islands relative to the dominant subject.
+ int[] labels=new int[n*n],sizes=new int[n*n+1];int components=0,largest=0;
+ for(int i=0;i<keep.length;i++){if(!keep[i]||labels[i]!=0)continue;int id=++components,read=0,count=1;queue[0]=i;labels[i]=id;while(read<count){int j=queue[read++],x=j%n,y=j/n;for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){int xx=x+dx,yy=y+dy;if(xx<0||xx>=n||yy<0||yy>=n)continue;int k=yy*n+xx;if(keep[k]&&labels[k]==0){labels[k]=id;queue[count++]=k;}}}sizes[id]=count;largest=Math.max(largest,count);}
+ for(int i=0;i<keep.length;i++)if(keep[i]&&sizes[labels[i]]<Math.max(12,largest*.035f))keep[i]=false;
+ // Smooth the mask contour at model resolution before scaling.
+ float[] smooth=new float[n*n];for(int y=0;y<n;y++)for(int x=0;x<n;x++){float sum=0,weight=0;for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++){int xx=Math.max(0,Math.min(n-1,x+dx)),yy=Math.max(0,Math.min(n-1,y+dy)),k=yy*n+xx;float wt=(3-Math.abs(dx))*(3-Math.abs(dy));sum+=wt*(keep[k]?prob[k]:0);weight+=wt;}smooth[y*n+x]=sum/weight;}
+ for(int i=0;i<px.length;i++){float t=Math.max(0f,Math.min(1f,(smooth[i]-.40f)/.25f));px[i]=(Math.round(255*t*t*(3-2*t))<<24)|0xffffff;}
  Bitmap m=Bitmap.createBitmap(px,n,n,Bitmap.Config.ARGB_8888);Bitmap out=Bitmap.createBitmap(src.getWidth(),src.getHeight(),Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(out);canvas.drawBitmap(m,null,new Rect(0,0,out.getWidth(),out.getHeight()),new Paint(Paint.FILTER_BITMAP_FLAG));m.recycle();refineEdges(src,out);return out;}
  // Edge-aware alpha smoothing using original image color, then explicit white compositing.
  void refineEdges(Bitmap src,Bitmap out){int w=out.getWidth(),h=out.getHeight();int[][] al=new int[3][w],rgb=new int[3][w];int[] dest=new int[w];for(int k=0;k<3;k++){int y=Math.min(h-1,Math.max(0,k-1));out.getPixels(al[k],0,w,0,y,w,1);src.getPixels(rgb[k],0,w,0,y,w,1);}
